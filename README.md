@@ -2,9 +2,9 @@
 
 React + TypeScript application for technicians to annotate floor plans and record manual gateway signal readings.
 
-[Open Floor Plan Annotator](https://floor-plan-annotator.cangjie-trainer.workers.dev/)
+[Open Floor Plan Annotator](https://floor-plan-annotator.pages.dev/)
 
-To move an existing autosave, open the [previous GitHub Pages editor](https://ernest-fine.github.io/floor-plan-annotator/) in the browser where you worked. Choose **Files → Save project**, open the new editor, then choose **Files → Open project** and select the downloaded `.floor-map.json`. The file includes the map, annotations, and readings.
+To move an existing autosave, use the same browser and site where you worked: the [previous Worker editor](https://floor-plan-annotator.cangjie-trainer.workers.dev/) or the [original GitHub Pages editor](https://ernest-fine.github.io/floor-plan-annotator/). Choose **Files → Save project**, open the new editor, then choose **Files → Open project** and select the downloaded `.floor-map.json`. The file includes the map, annotations, and readings.
 
 ## Development
 
@@ -40,9 +40,9 @@ Images and readings stay on the device. Input limits: 25 MB / 24 megapixels. Sav
 
 ## Deployment
 
-Cloudflare Workers Static Assets serves the production files in `dist/`. From an authenticated Wrangler session for the hosting account, run `npm ci`, `npm test`, and `npm run deploy`. The deploy script type-checks and builds before uploading.
+Cloudflare Pages serves `dist/` at [floor-plan-annotator.pages.dev](https://floor-plan-annotator.pages.dev/). GitHub Actions tests and builds pull requests and pushes to `main`.
 
-GitHub Actions tests and validates the deployment bundle on pull requests and pushes to `main`. To enable automatic releases, connect this repository to the existing `floor-plan-annotator` Worker under **Settings → Builds**. Select `main`, the repository root, Node 24, build command `npm test && npm run build`, and deploy command `npx wrangler deploy`.
+To publish a production release, check out the revision you intend to release and use a Wrangler login with Pages deployment access. Run `npm ci`, `npm test`, then `npm run deploy`. The deploy script rebuilds the app and uploads it to the Pages project's production branch (`main`). Releases use direct upload and are triggered manually.
 
 ## Performance profiling
 
