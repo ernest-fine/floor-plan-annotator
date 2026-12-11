@@ -13,6 +13,7 @@ export function ExportPanel({
   onCsv,
   onClose,
   busy,
+  exporting,
 }: {
   project: Project;
   includeTable: boolean;
@@ -20,9 +21,11 @@ export function ExportPanel({
   onTitle: (title: string) => void;
   onPng: () => void;
   onCsv: () => void;
-  onClose: () => void;
+  onClose: (fromKeyboard: boolean) => void;
   busy: boolean;
+  exporting: boolean;
 }) {
+  const hasTestPoints = project.items.some((item) => item.type === "point");
   return (
     <FloatingPanel
       id="export-panel"
@@ -32,31 +35,45 @@ export function ExportPanel({
       onClose={onClose}
     >
       <div className="section">
-        <Field label="Map / survey title">
-          <input
-            id="survey-title"
-            maxLength={160}
-            value={project.title}
-            placeholder="Hall 1D · signal test"
-            onChange={(event) => onTitle(event.target.value)}
-          />
-        </Field>
-        <label className="checkbox">
-          <input
-            id="include-table"
-            type="checkbox"
-            checked={includeTable}
-            onChange={(event) => onTable(event.target.checked)}
-          />
-          Include signal table in PNG
-        </label>
+        {project.image ? (
+          <>
+            <Field label="Map / survey title">
+              <input
+                id="survey-title"
+                maxLength={160}
+                value={project.title}
+                placeholder="Hall 1D · signal test"
+                onChange={(event) => onTitle(event.target.value)}
+              />
+            </Field>
+            <label className="checkbox">
+              <input
+                id="include-table"
+                type="checkbox"
+                checked={hasTestPoints && includeTable}
+                disabled={!hasTestPoints}
+                aria-describedby={hasTestPoints ? undefined : "include-table-hint"}
+                onChange={(event) => onTable(event.target.checked)}
+              />
+              Include readings table in map image
+            </label>
+            {!hasTestPoints && (
+              <p id="include-table-hint" className="small muted">
+                Add a test point to include a readings table.
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="small muted">Open a floor plan or a project to export.</p>
+        )}
+        <span className="sr-only" role="status">{exporting ? "Exporting map…" : ""}</span>
         <div className="actions">
           <Button
             id="export-csv"
             onClick={onCsv}
             disabled={!project.image || busy}
           >
-            Readings CSV
+            Readings (.csv)
           </Button>
           <Button
             id="export-png"
@@ -64,7 +81,7 @@ export function ExportPanel({
             onClick={onPng}
             disabled={!project.image || busy}
           >
-            PNG ↓
+            {exporting ? "Exporting map…" : "Map image (.png)"}
           </Button>
         </div>
       </div>

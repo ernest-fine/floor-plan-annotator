@@ -6,6 +6,7 @@ import {
   textLines,
   arrowGeometry,
   gatewayTriangle,
+  pinInk,
 } from "../../domain/annotationGeometry";
 import { describe } from "../../domain/annotationLabels";
 const AnnotationShape = memo(function AnnotationShape({
@@ -53,10 +54,23 @@ const AnnotationShape = memo(function AnnotationShape({
     "aria-label": describe(item),
     "aria-pressed": selected,
   };
-  if (item.type === "point" || item.type === "gateway")
+  if (item.type === "point" || item.type === "gateway") {
+    const ink = pinInk(item.color);
     return (
       <g {...common}>
         <circle cx={x} cy={y} r={Math.max(22 * scale, m)} fill="transparent" />
+        {selected && (
+          <circle
+            className="pin-selection-outline"
+            cx={x}
+            cy={y}
+            r={m + 4 * scale}
+            fill="none"
+            stroke="var(--panel)"
+            strokeWidth={5 * scale}
+            pointerEvents="none"
+          />
+        )}
         <circle
           className="focus-ring"
           cx={x}
@@ -72,7 +86,7 @@ const AnnotationShape = memo(function AnnotationShape({
               .map((point) => point.join(","))
               .join(" ")}
             fill={item.color}
-            stroke="#fff"
+            stroke={ink}
             strokeWidth={Math.max(1.4 * scale, m * 0.13)}
             strokeLinejoin="round"
           />
@@ -82,7 +96,7 @@ const AnnotationShape = memo(function AnnotationShape({
             cy={y}
             r={m}
             fill={item.color}
-            stroke="#fff"
+            stroke={ink}
             strokeWidth={Math.max(1.4 * scale, m * 0.13)}
           />
         )}
@@ -90,7 +104,7 @@ const AnnotationShape = memo(function AnnotationShape({
           x={x}
           y={y + m * 0.34}
           textAnchor="middle"
-          fill="#fff"
+          fill={ink}
           fontSize={
             m *
             (item.type === "gateway"
@@ -107,6 +121,7 @@ const AnnotationShape = memo(function AnnotationShape({
         </text>
       </g>
     );
+  }
   if (item.type === "text") {
     const lines = textLines(item.text);
     return (

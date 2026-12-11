@@ -11,15 +11,21 @@ export function FilesPanel({
   onSave,
   saveStatus,
   storageError,
+  autosavePaused,
+  replacingAutosave,
+  onReplaceAutosave,
   busy,
 }: {
   project: Project;
-  onClose: () => void;
+  onClose: (fromKeyboard: boolean) => void;
   onImage: () => void;
   onOpen: () => void;
   onSave: () => void;
   saveStatus: string;
   storageError: boolean;
+  autosavePaused: boolean;
+  replacingAutosave: boolean;
+  onReplaceAutosave: () => void;
   busy: boolean;
 }) {
   return (
@@ -44,26 +50,37 @@ export function FilesPanel({
             onClick={onImage}
             disabled={busy}
           >
-            Load map
+            Start new map from image…
           </Button>
           <Button id="open-project" onClick={onOpen} disabled={busy}>
-            Open project
+            Open project file…
           </Button>
           <Button
             id="save-project"
             onClick={onSave}
             disabled={!project.image || busy}
           >
-            Save project
+            Download project copy
           </Button>
         </div>
-        <p id="save-status" className="small muted">
-          {saveStatus}
-        </p>
-        {storageError && (
-          <div id="storage-warning" className="notice">
-            Autosave unavailable. Save a project backup.
+        {autosavePaused ? (
+          <div className="notice" id="autosave-conflict">
+            <p role="status">Another tab changed the browser autosave. Autosave is paused here. Download a project copy to keep this tab’s changes.</p>
+            {project.image && (
+              <Button disabled={busy || replacingAutosave} onClick={onReplaceAutosave}>
+                {replacingAutosave ? "Replacing autosave…" : "Use this tab for autosave"}
+              </Button>
+            )}
           </div>
+        ) : storageError ? (
+          <div id="storage-warning" className="notice" role="status">
+            Browser autosave is unavailable.
+            {project.image && " Choose Download project copy to keep your changes."}
+          </div>
+        ) : (
+          <p id="save-status" className="small muted">
+            {saveStatus}
+          </p>
         )}
       </div>
     </FloatingPanel>

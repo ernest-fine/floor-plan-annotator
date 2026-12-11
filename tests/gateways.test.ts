@@ -110,7 +110,7 @@ describe("placed gateway identity and signal policy", () => {
       }),
     ).toThrow("unique");
   });
-  it("adds a gateway-linked blank row for every command", () => {
+  it("fills the initial blank row and appends another row for a repeated gateway", () => {
     const { project, gateway, point } = fixture();
     let next: Project = project;
     for (let i = 0; i < 2; i++)
@@ -119,7 +119,7 @@ describe("placed gateway identity and signal policy", () => {
         pointId: point.id,
         gatewayId: gateway.id,
       });
-    expect(pointOf(next).readings.slice(-2)).toEqual(
+    expect(pointOf(next).readings).toEqual(
       Array.from({ length: 2 }, () => ({
         gatewayId: gateway.id,
         gateway: "Gateway 1",

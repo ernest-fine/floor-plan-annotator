@@ -113,6 +113,7 @@ async function setup(tool: Tool = "select", items: Annotation[] = []) {
     onInteract: vi.fn(),
     onUpload: vi.fn(),
     onChooseImage: vi.fn(),
+    onChooseProject: vi.fn(),
     onZoom: vi.fn(),
   };
   const commits = vi.fn();

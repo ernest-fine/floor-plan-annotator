@@ -1,5 +1,11 @@
 import { useEffect } from "react";
 import type { Tool } from "../types/editor";
+import { TOOL_KEYS } from "../config/editor";
+
+const toolByKey = new Map(
+  (Object.keys(TOOL_KEYS) as Tool[]).map((tool) => [TOOL_KEYS[tool], tool]),
+);
+
 interface Shortcuts {
   undo(): void;
   redo(): void;
@@ -7,10 +13,12 @@ interface Shortcuts {
   escape(): void;
   chooseTool(tool: Tool): void;
   canRemove: boolean;
+  viewOnly?: boolean;
 }
 export default function useKeyboardShortcuts(actions: Shortcuts) {
   useEffect(() => {
     const keyDown = (event: KeyboardEvent) => {
+      if (actions.viewOnly) return;
       if (
         event.target instanceof Element &&
         event.target.closest("input,textarea,select,[contenteditable=true]")
@@ -34,15 +42,7 @@ export default function useKeyboardShortcuts(actions: Shortcuts) {
         return;
       }
       if (!event.ctrlKey && !event.metaKey && !event.altKey) {
-        const shortcuts: Partial<Record<string, Tool>> = {
-          v: "select",
-          d: "point",
-          g: "gateway",
-          t: "text",
-          a: "arrow",
-          p: "pen",
-        };
-        const next = shortcuts[event.key.toLowerCase()];
+        const next = toolByKey.get(event.key.toUpperCase());
         if (next) actions.chooseTool(next);
       }
     };

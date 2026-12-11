@@ -41,6 +41,8 @@ export default function useProjectDocument() {
   }, []);
   return {
     project: state.present,
+    previousProject: state.past.at(-1),
+    nextProject: state.future[0],
     getProject,
     getRevision,
     beginImport,

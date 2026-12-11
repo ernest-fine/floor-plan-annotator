@@ -1,8 +1,8 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, Ref } from "react";
 
 import type { Tool } from "../../types/editor";
 
-import { COLORS, HINTS, TOOL_NAMES } from "../../config/editor";
+import { COLORS, HINTS, TOOL_KEYS, TOOL_NAMES } from "../../config/editor";
 import FloatingPanel from "@/shared/ui/FloatingPanel";
 const ICONS: Record<Tool, string> = {
   gateway: "M12 3 22 21H2L12 3Z",
@@ -19,6 +19,7 @@ export function ToolsPanel({
   onColor,
   size,
   onSize,
+  headingRef,
   onClose,
 }: {
   tool: Tool;
@@ -27,13 +28,16 @@ export function ToolsPanel({
   onColor: (color: string) => void;
   size: number;
   onSize: (size: number) => void;
-  onClose: () => void;
+  headingRef?: Ref<HTMLHeadingElement>;
+  onClose: (fromKeyboard: boolean) => void;
 }) {
+  const preset = COLORS.find(([value]) => value === color);
   return (
     <FloatingPanel
       id="tool-panel"
       className="chrome"
       title="Tools"
+      headingRef={headingRef}
       closeLabel="tools"
       onClose={onClose}
     >
@@ -44,6 +48,7 @@ export function ToolsPanel({
               key={key}
               className="tool"
               data-tool={key}
+              aria-keyshortcuts={TOOL_KEYS[key]}
               aria-pressed={tool === key}
               onClick={() => onTool(key)}
             >
@@ -58,12 +63,15 @@ export function ToolsPanel({
                 {key === "point" && <circle cx="12" cy="12" r="6" />}
               </svg>
               {label}
+              <kbd aria-hidden="true">{TOOL_KEYS[key]}</kbd>
             </button>
           ),
         )}
       </div>
       <div className="settings">
-        <span className="small muted">Color</span>
+        <span className="small muted">
+          Color <strong className="color-choice">{preset?.[1] ?? color}</strong>
+        </span>
         <div
           id="colors"
           className="colors"
@@ -81,14 +89,16 @@ export function ToolsPanel({
             />
           ))}
         </div>
-        <input
-          id="custom-color"
-          type="color"
-          className="custom-color"
-          aria-label="Custom annotation color"
-          value={color}
-          onChange={(event) => onColor(event.target.value)}
-        />
+        <span className="custom-color-wrap" data-selected={!preset}>
+          <input
+            id="custom-color"
+            type="color"
+            className="custom-color"
+            aria-label="Custom annotation color"
+            value={color}
+            onChange={(event) => onColor(event.target.value)}
+          />
+        </span>
         <label className="size-control">
           Size
           <input
@@ -109,11 +119,12 @@ export function ToolsPanel({
       <details className="help">
         <summary>Controls &amp; shortcuts</summary>
         <p>
-          Pinch with two fingers to zoom in any tool. Select: drag to pan or
-          move annotations. Dot / Text: tap to place. Arrow / Pen: drag to draw.
+          Pinch with two fingers to zoom in any tool. In Select, drag to pan or
+          move annotations. Tap to place a test point or text. Drag to draw an
+          arrow or pen stroke.
         </p>
         <p>
-          V Select · D Dot · G Gateway · T Text · A Arrow · P Pen · Delete
+          V Select · D Test point · G Gateway · T Text · A Arrow · P Pen · Delete
           removes selected · Ctrl/⌘ Z Undo · Ctrl/⌘ Shift Z Redo. Focus an
           annotation and use arrow keys to move it.
         </p>

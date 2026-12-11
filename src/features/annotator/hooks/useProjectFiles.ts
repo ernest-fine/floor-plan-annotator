@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { Notify } from "@/shared/types/notice";
 import { download } from "@/shared/lib/download";
 import { fileBase } from "../io/projectFileName";
@@ -13,10 +13,14 @@ export default function useProjectFiles(
 ) {
   const imageInput = useRef<HTMLInputElement>(null),
     projectInput = useRef<HTMLInputElement>(null),
+    importing = useRef(false),
     requests = useRef(0);
+  const [opening, setOpening] = useState<"image" | "project" | null>(null);
   async function importFile(file: File | undefined, kind: "image" | "project") {
     if (!file || busy) return;
     const request = ++requests.current;
+    importing.current = true;
+    setOpening(kind);
     document.beginImport();
     try {
       const next = await (kind === "project"
@@ -26,7 +30,7 @@ export default function useProjectFiles(
       if (
         document.getProject().image &&
         !confirm(
-          "Replace the current map and annotations? Save project first if you need a backup.",
+          "Replace the current map and annotations? To keep a backup, cancel and choose Download project copy from Files.",
         )
       )
         return;
@@ -34,7 +38,16 @@ export default function useProjectFiles(
       onImported();
       notify(kind === "project" ? "Project loaded." : "Map loaded.");
     } catch (error) {
-      notify(error instanceof Error ? error.message : String(error), true);
+      if (request !== requests.current) return;
+      const message = error instanceof Error ? error.message : String(error);
+      notify(kind === "project"
+        ? `${message} Choose a .floor-map.json project copy, or use Start new map from image for a JPEG or PNG.`
+        : message, true);
+    } finally {
+      if (request === requests.current) {
+        importing.current = false;
+        setOpening(null);
+      }
     }
   }
   function save() {
@@ -48,16 +61,19 @@ export default function useProjectFiles(
     onClose();
   }
   return {
+    opening,
     imageInput,
     projectInput,
     upload: (file: File | undefined) => importFile(file, "image"),
     open: (file: File | undefined) => importFile(file, "project"),
     save,
     chooseImage: () => {
+      if (busy || importing.current) return;
       onClose();
       imageInput.current?.click();
     },
     chooseProject: () => {
+      if (busy || importing.current) return;
       onClose();
       projectInput.current?.click();
     },

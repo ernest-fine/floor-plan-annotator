@@ -7,7 +7,14 @@ interface ChromeProps {
   ui: ReturnType<typeof useEditorState>;
   map: RefObject<MapCanvasHandle | null>;
   zoomControls: RefObject<ZoomControlsHandle | null>;
+  panelButtons: {
+    files: RefObject<HTMLButtonElement | null>;
+    tools: RefObject<HTMLButtonElement | null>;
+    export: RefObject<HTMLButtonElement | null>;
+  };
+  annotationsButtonRef: RefObject<HTMLButtonElement | null>;
   count: number;
+  autosavePaused: boolean;
   hasImage: boolean;
   hasSelection: boolean;
   busy: boolean;
@@ -20,7 +27,10 @@ export default function EditorChrome({
   ui,
   map,
   zoomControls,
+  annotationsButtonRef,
+  panelButtons,
   count,
+  autosavePaused,
   hasImage,
   hasSelection,
   busy,
@@ -36,6 +46,8 @@ export default function EditorChrome({
       <div className="top-controls chrome">
         <button
           id="files-toggle"
+          ref={panelButtons.files}
+          data-autosave-paused={autosavePaused}
           aria-expanded={panel === "files"}
           aria-controls="file-actions"
           onClick={() => toggle("files")}
@@ -44,6 +56,8 @@ export default function EditorChrome({
         </button>
         <button
           id="tools-toggle"
+          ref={panelButtons.tools}
+          data-annotation-tool-active={tool !== "select"}
           aria-expanded={panel === "tools"}
           aria-controls="tool-panel"
           onClick={() => toggle("tools")}
@@ -52,6 +66,7 @@ export default function EditorChrome({
         </button>
         <button
           id="mobile-list"
+          ref={annotationsButtonRef}
           aria-expanded={panel === "list"}
           aria-controls="annotation-list-panel"
           onClick={() => toggle("list")}
@@ -59,6 +74,11 @@ export default function EditorChrome({
           Annotations <span id="mobile-count">{count}</span>
         </button>
       </div>
+      {autosavePaused && !panel && (
+        <button id="autosave-paused" className="chrome" onClick={() => toggle("files")}>
+          Autosave paused
+        </button>
+      )}
       <div
         className="history-controls chrome"
         role="group"
@@ -71,7 +91,8 @@ export default function EditorChrome({
           disabled={!canUndo || busy}
           onClick={onUndo}
         >
-          ↶
+          <span className="history-icon" aria-hidden="true">↶</span>
+          <span className="history-label">Undo</span>
         </button>
         <button
           id="redo"
@@ -80,12 +101,14 @@ export default function EditorChrome({
           disabled={!canRedo || busy}
           onClick={onRedo}
         >
-          ↷
+          <span className="history-icon" aria-hidden="true">↷</span>
+          <span className="history-label">Redo</span>
         </button>
       </div>
       <div className="bottom-left chrome">
         <button
           id="export-toggle"
+          ref={panelButtons.export}
           aria-expanded={panel === "export"}
           aria-controls="export-panel"
           onClick={() => toggle("export")}
