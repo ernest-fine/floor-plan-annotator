@@ -1,3 +1,5 @@
+import SharedSurveys from "./SharedSurveys";
+import type { SharedSurveysState } from "../../hooks/useSharedSurveys";
 import Button from "@/shared/ui/Button";
 
 import type { Project } from "../../domain/types";
@@ -10,6 +12,7 @@ export function FilesPanel({
   onOpen,
   onSave,
   saveStatus,
+  shared,
   storageError,
   autosavePaused,
   replacingAutosave,
@@ -22,6 +25,7 @@ export function FilesPanel({
   onOpen: () => void;
   onSave: () => void;
   saveStatus: string;
+  shared: SharedSurveysState;
   storageError: boolean;
   autosavePaused: boolean;
   replacingAutosave: boolean;
@@ -82,6 +86,7 @@ export function FilesPanel({
             {saveStatus}
           </p>
         )}
+        <SharedSurveys shared={shared} canSave={!!project.image} busy={busy} />
       </div>
     </FloatingPanel>
   );

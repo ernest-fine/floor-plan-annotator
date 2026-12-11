@@ -24,7 +24,10 @@ function validStoredSignal(value: string): boolean {
       Number.isFinite(Number(value)))
   );
 }
-export function validateProject(value: unknown): LoadedProject {
+export function validateProject(
+  value: unknown,
+  { copyAnnotations = true }: { copyAnnotations?: boolean } = {},
+): LoadedProject {
   if (
     !isRecord(value) ||
     (value.version !== 1 && value.version !== 2) ||
@@ -135,7 +138,7 @@ export function validateProject(value: unknown): LoadedProject {
       }
     }
   }
-  const annotations = clone(items) as Annotation[];
+  const annotations = (copyAnnotations ? clone(items) : items) as Annotation[];
 
   return {
     version: 2,

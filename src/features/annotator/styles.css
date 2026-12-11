@@ -810,3 +810,58 @@
 #autosave-conflict button {
   margin-top: 8px;
 }
+
+.shared-surveys {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.shared-surveys > button,
+.shared-surveys > div > button {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.shared-surveys p,
+.shared-surveys form {
+  margin: 0 0 10px;
+}
+
+.shared-surveys .shared-survey-refresh {
+  width: auto;
+  padding-inline: 4px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--green);
+}
+
+.shared-surveys section + section {
+  margin-top: 12px;
+}
+
+.shared-surveys h3 {
+  overflow-wrap: anywhere;
+}
+
+.shared-surveys ul {
+  padding: 0;
+  margin: 4px 0 0;
+  list-style: none;
+}
+
+.shared-surveys .shared-survey-row {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  text-align: start;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+
+.shared-surveys .shared-survey-row:hover:not(:disabled) {
+  background: var(--green-soft);
+}

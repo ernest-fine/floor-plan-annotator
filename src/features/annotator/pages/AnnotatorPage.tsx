@@ -14,6 +14,7 @@ import { FilesPanel } from "../components/panels/FilesPanel";
 import { ToolsPanel } from "../components/panels/ToolsPanel";
 import useProjectDocument from "../hooks/useProjectDocument";
 import useProjectPersistence from "../hooks/useProjectPersistence";
+import useSharedSurveys from "../hooks/useSharedSurveys";
 import useProjectFiles from "../hooks/useProjectFiles";
 import useProjectExport from "../hooks/useProjectExport";
 import useEditorState from "../hooks/useEditorState";
@@ -73,11 +74,16 @@ export default function AnnotatorPage() {
       heading.focus();
     }
   }, []);
-  const afterImport = useCallback(() => {
+  const afterOpen = useCallback(() => {
     map.current?.cancel();
     ui.imported();
   }, [ui.imported]);
-  const files = useProjectFiles(document, notify, afterImport, ui.close, busy);
+  const shared = useSharedSurveys(document, afterOpen);
+  const afterImport = useCallback(() => {
+    shared.clearActive();
+    afterOpen();
+  }, [shared.clearActive, afterOpen]);
+  const files = useProjectFiles(document, notify, afterImport, ui.close, busy || !!shared.pending);
   const annotations = useAnnotationActions(document, ui, notify, notifyReading),
     { item } = annotations;
   const {
@@ -192,7 +198,7 @@ export default function AnnotatorPage() {
         viewOnly={hidden}
         color={color}
         size={size}
-        busy={busy || !!files.opening}
+        busy={busy || !!files.opening || !!shared.pending}
         onZoom={reportZoom}
         onInteract={() => { if (panel) close(); }}
         onChooseImage={files.chooseImage}
@@ -216,7 +222,7 @@ export default function AnnotatorPage() {
         autosavePaused={autosavePaused}
         hasImage={!!project.image}
         hasSelection={!!item}
-        busy={busy || !!files.opening}
+        busy={busy || !!files.opening || !!shared.pending}
         canUndo={canUndo}
         canRedo={canRedo}
         onUndo={undoEdit}
@@ -231,10 +237,11 @@ export default function AnnotatorPage() {
           onSave={files.save}
           saveStatus={saveStatus}
           storageError={storageError}
+          shared={shared}
           autosavePaused={autosavePaused}
           replacingAutosave={replacingAutosave}
           onReplaceAutosave={replaceAutosave}
-          busy={busy || !!files.opening}
+          busy={busy || !!files.opening || !!shared.pending}
         />
       )}
       {panel === "tools" && (
@@ -259,7 +266,7 @@ export default function AnnotatorPage() {
           onCsv={exports.csv}
           exporting={busy}
           onClose={(fromKeyboard) => closeToolbarPanel("export", fromKeyboard)}
-          busy={busy || !!files.opening}
+          busy={busy || !!files.opening || !!shared.pending}
         />
       )}
       <aside className="chrome">
