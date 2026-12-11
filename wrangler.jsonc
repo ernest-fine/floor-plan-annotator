@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "floor-plan-annotator",
+  "compatibility_date": "2026-12-09",
+  "pages_build_output_dir": "./dist",
+  "r2_buckets": [
+    { "binding": "SHARED_SURVEYS", "bucket_name": "floor-plan-annotator-surveys" }
+  ]
+}

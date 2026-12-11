@@ -1,6 +1,6 @@
 import { MAX_SIGNAL_LENGTH } from "./limits";
 import { createGatewayLookup, registeredGateways } from "./gateways";
-import type { Annotation, Project, Reading } from "./types";
+import type { Annotation, GatewayAnnotation, Project, Reading } from "./types";
 
 interface ReportRow {
   number: number;
@@ -38,6 +38,9 @@ export function validReading(row: Reading) {
 
 export function hasReading(row: Reading) {
   return row.gateway.trim() || row.rssi !== "" || row.snr !== "";
+}
+export function isUnlinkedReading(row: Reading, gateway?: GatewayAnnotation): boolean {
+  return !gateway && !!(row.gatewayId || hasReading(row));
 }
 export function reportRows(project: Project): ReportRow[] {
   const rows: ReportRow[] = [];

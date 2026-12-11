@@ -1,6 +1,7 @@
 import { useRef, useState, useLayoutEffect, useEffect } from "react";
 import type { Annotation, MapImage, Position } from "../domain/types";
 import { clamp } from "@/shared/lib/math";
+import { MAX_ZOOM, MIN_ZOOM } from "../config/editor";
 export interface ViewAnchor {
   x: number;
   y: number;
@@ -16,7 +17,7 @@ export default function useMapViewport(
   const anchor = useRef<ViewAnchor | null>(null),
     zoomFrame = useRef<number | null>(null),
     pendingZoom = useRef<number | null>(null);
-  const [zoom, setZoom] = useState(1),
+  const [zoom, setZoom] = useState(MIN_ZOOM),
     [box, setBox] = useState({ width: 1, height: 1, padding: 24 });
   const fit = image
     ? Math.max(
@@ -39,7 +40,7 @@ export default function useMapViewport(
   }
   function requestZoom(value: number, nextAnchor: ViewAnchor) {
     anchor.current = nextAnchor;
-    pendingZoom.current = value;
+    pendingZoom.current = clamp(value, MIN_ZOOM, MAX_ZOOM);
     if (zoomFrame.current === null)
       zoomFrame.current = requestAnimationFrame(() => {
         zoomFrame.current = null;
@@ -51,7 +52,7 @@ export default function useMapViewport(
   }
   useEffect(() => () => cancelZoom(), []);
   useEffect(() => {
-    setZoom(1);
+    setZoom(MIN_ZOOM);
     cancelZoom();
     viewport.current!.scrollTo(0, 0);
   }, [image?.src]);
@@ -119,11 +120,11 @@ export default function useMapViewport(
           (view.scrollTop + view.clientHeight / 2 - map.offsetTop) /
           map.clientHeight,
       };
-      setZoom((value) => clamp(value + delta, 1, 10));
+      setZoom((value) => clamp(value + delta, MIN_ZOOM, MAX_ZOOM));
     },
     fit() {
       anchor.current = null;
-      setZoom(1);
+      setZoom(MIN_ZOOM);
       viewport.current!.scrollTo(0, 0);
     },
     reveal(item: Annotation) {

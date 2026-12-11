@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SignalReadings from "@/features/annotator/components/panels/SignalReadings";
 import type {
   DotAnnotation,
@@ -47,6 +47,9 @@ const reading = (gatewayId = "north"): Reading => ({
   snr: "1.5",
 });
 
+const chooseGateway = vi.fn();
+const openAnnotations = vi.fn();
+
 function Harness({
   initialReadings = [],
   registry = gateways,
@@ -91,6 +94,8 @@ function Harness({
       <SignalReadings
         item={item}
         gateways={registry}
+        onChooseGateway={chooseGateway}
+        onOpenAnnotations={openAnnotations}
         actions={{
           add: (gatewayId) =>
             setReadings((saved) => [
@@ -116,6 +121,8 @@ function Harness({
 }
 
 beforeEach(() => {
+  chooseGateway.mockClear();
+  openAnnotations.mockClear();
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -162,11 +169,23 @@ async function enter(label: string, value: string) {
 }
 
 describe("registered gateway signal readings", () => {
+  it("offers gateway placement for a new point with its initial blank reading", async () => {
+    const blank = { gateway: "", rssi: "", snr: "" };
+    await render([blank], []);
+    expect(host.querySelector(".readings")).toBeNull();
+    const button = host.querySelector<HTMLButtonElement>(".add-reading")!;
+    expect(button.textContent).toBe("Choose Gateway tool");
+    await act(() => button.click());
+    expect(chooseGateway).toHaveBeenCalledOnce();
+    expect(saved()).toEqual([blank]);
+  });
+
   it("gates signal entry until a named gateway has been placed, preserving saved rows and removal", async () => {
     await render([reading()], []);
-    expect(host.textContent).toContain(
-      "Add a gateway pin to enter signal readings.",
+    expect(host.querySelector("#unlinked-reading-hint")?.textContent).toContain(
+      "Place and name a gateway to edit.",
     );
+    expect(select(1).getAttribute("aria-describedby")).toBe("unlinked-reading-hint");
     expect(
       host.querySelector<HTMLButtonElement>("#add-reading")!.disabled,
     ).toBe(true);
@@ -223,6 +242,16 @@ describe("registered gateway signal readings", () => {
       { gatewayId: "south", gateway: "GW South", rssi: "", snr: "" },
     ]);
     expect(document.activeElement).toBe(input("RSSI reading 3"));
+  });
+
+  it("keeps keyboard focus in the section when removing readings", async () => {
+    await render([reading(), reading("south"), reading()]);
+    await click("Remove reading 2");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Remove reading 2");
+    await click("Remove reading 2");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Remove reading 1");
+    await click("Remove reading 1");
+    expect(document.activeElement?.id).toBe("add-reading");
   });
 
   it("manual Add chooses the first available named gateway and focuses RSSI", async () => {
@@ -292,24 +321,49 @@ describe("registered gateway signal readings", () => {
     expect(input("RSSI reading 2").value).toBe("99");
     expect(input("SNR reading 2").value).toBe("-4");
     expect(input("RSSI reading 3").disabled).toBe(true);
+    const labels = Array.from(
+      host.querySelectorAll("#reading-rows tr"),
+      (row) => row.querySelector(".unlinked-reading-status")?.textContent,
+    );
+    expect(labels).toEqual([undefined, "Unlinked", "Unlinked"]);
+    expect(host.querySelector("#unlinked-reading-hint")).toBeNull();
+    expect(host.querySelector("#gateway-change-hint")?.textContent).toContain(
+      "Unlinked readings need an available gateway before you can edit them.",
+    );
+    for (const index of [1, 2, 3]) {
+      expect(select(index).getAttribute("aria-describedby")).toBe("gateway-change-hint");
+    }
     expect(saved()).toEqual(rows);
   });
 
-  it("does not treat an unnamed gateway pin as available", async () => {
-    await render([], [{ ...gateways[0], name: " " }]);
-    expect(host.textContent).toContain(
-      "Add a gateway pin to enter signal readings.",
-    );
-    expect(
-      host.querySelector<HTMLButtonElement>("#add-reading")!.disabled,
-    ).toBe(true);
+  it("offers the existing unnamed gateway for naming on an untested point", async () => {
+    const unnamed = { ...gateways[0], name: " " };
+    await render([], [unnamed]);
+    const button = host.querySelector<HTMLButtonElement>(".add-reading")!;
+    expect(button.textContent).toBe(`Name Gateway ${unnamed.number}`);
+    await act(() => button.click());
+    expect(chooseGateway).toHaveBeenCalledWith(unnamed);
     expect(host.querySelector(".gateway-pill")).toBeNull();
+    expect(saved()).toEqual([]);
+  });
+
+  it("opens Annotations when several placed gateways need names", async () => {
+    await render([], gateways.map((gateway) => ({ ...gateway, name: "" })));
+    expect(host.querySelector(".readings")).toBeNull();
+    const button = host.querySelector<HTMLButtonElement>(".add-reading")!;
+    expect(button.textContent).toBe("Open Annotations");
+    await act(() => button.click());
+    expect(openAnnotations).toHaveBeenCalledOnce();
+    expect(chooseGateway).not.toHaveBeenCalled();
   });
 
   it("disables add controls at 300 rows while allowing removal and subsequent additions", async () => {
     await render(Array.from({ length: 300 }, () => reading()));
     const add = host.querySelector<HTMLButtonElement>("#add-reading")!;
     expect(add.disabled).toBe(true);
+    expect(host.querySelector("#reading-limit-hint")?.textContent).toBe(
+      "This point has 300 readings. Remove a reading to add another.",
+    );
     expect(
       [...host.querySelectorAll<HTMLButtonElement>(".gateway-pill")].every(
         (pill) => pill.disabled,
@@ -319,6 +373,7 @@ describe("registered gateway signal readings", () => {
     expect(saved()).toHaveLength(300);
     await click("Remove reading 300");
     expect(add.disabled).toBe(false);
+    expect(host.querySelector("#reading-limit-hint")).toBeNull();
     await click("Add reading for GW South");
     expect(saved()).toHaveLength(300);
     expect(saved()[299]).toEqual({

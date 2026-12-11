@@ -13,7 +13,6 @@ export default function useProjectExport(
     const project = document.getProject();
     if (!project.image || busy) return;
     setBusy(true);
-    notify("Exporting PNG…");
     try {
       await exportPng(project, includeTable);
       notify("PNG downloaded.");

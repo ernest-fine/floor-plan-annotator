@@ -5,6 +5,7 @@ import {
   textLines,
   arrowGeometry,
   gatewayTriangle,
+  pinInk,
 } from "../domain/annotationGeometry";
 import { reportRows } from "../domain/signalReadings";
 export function drawItem(
@@ -28,10 +29,11 @@ export function drawItem(
       ctx.closePath();
     } else ctx.arc(x, y, m, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#fff";
+    const ink = pinInk(item.color);
+    ctx.strokeStyle = ink;
     ctx.lineWidth = m * 0.13;
     ctx.stroke();
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = ink;
     ctx.font = `750 ${m * (item.type === "gateway" ? 0.65 : String(item.number).length > 2 ? 0.64 : 0.9)}px system-ui,sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";

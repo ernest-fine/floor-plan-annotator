@@ -38,7 +38,7 @@ interface Pinch {
 
 interface GestureProps extends Omit<
   MapCanvasProps,
-  "ref" | "onChooseImage" | "onUpload" | "onZoom"
+  "ref" | "onChooseImage" | "onChooseProject" | "onUpload" | "onZoom"
 > {
   view: MapViewport;
   overlay: RefObject<SVGSVGElement | null>;
@@ -49,6 +49,7 @@ export default function useAnnotationGestures({
   color,
   size,
   busy,
+  viewOnly,
   onAdd,
   onMove,
   onSelect,
@@ -109,7 +110,7 @@ export default function useAnnotationGestures({
     };
   }, []);
 
-  useEffect(() => cancelInteraction(), [image?.src]);
+  useEffect(() => cancelInteraction(), [image?.src, viewOnly]);
   function position(
     event: { clientX: number; clientY: number },
     rect = overlay.current!.getBoundingClientRect(),
@@ -162,7 +163,7 @@ export default function useAnnotationGestures({
           : null;
     const screen: Position = [event.clientX, event.clientY];
     if (
-      target &&
+      !viewOnly && target &&
       (tool === "select" || tool === "point" || tool === "gateway")
     ) {
       const item = project.items.find((item) => item.id === target.dataset.id);
@@ -177,7 +178,7 @@ export default function useAnnotationGestures({
         bounds,
       };
     } else if (tool === "select") {
-      onSelect(null, false);
+      if (!viewOnly) onSelect(null, false);
       gesture.current = {
         kind: "pan",
         screen,
@@ -206,12 +207,8 @@ export default function useAnnotationGestures({
       const [a, b] = [...touches.current.values()],
         rect = viewport.current!.getBoundingClientRect();
       viewportState.requestZoom(
-        clamp(
-          (pinch.current.zoom * Math.hypot(b[0] - a[0], b[1] - a[1])) /
-            Math.max(1, pinch.current.distance),
-          1,
-          10,
-        ),
+        (pinch.current.zoom * Math.hypot(b[0] - a[0], b[1] - a[1])) /
+          Math.max(1, pinch.current.distance),
         {
           x: pinch.current.x,
           y: pinch.current.y,
@@ -326,6 +323,7 @@ export default function useAnnotationGestures({
       viewport.current!.releasePointerCapture(event.pointerId);
   }
   function keyDown(event: ReactKeyboardEvent<SVGSVGElement>) {
+    if (viewOnly) return;
     const target =
         event.target instanceof Element
           ? event.target.closest<SVGGElement>("[data-id]")
@@ -334,7 +332,8 @@ export default function useAnnotationGestures({
     if (!item) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      onSelect(item.id, true);
+      const isPin = item.type === "point" || item.type === "gateway";
+      onSelect(item.id, true, isPin ? target ?? undefined : undefined);
       return;
     }
     const directions: Partial<Record<string, Position>> = {
