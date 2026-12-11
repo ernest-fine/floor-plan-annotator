@@ -2,7 +2,9 @@
 
 React + TypeScript application for technicians to annotate floor plans and record manual gateway signal readings.
 
-**Live:** https://ernest-fine.github.io/floor-plan-annotator/
+[Open Floor Plan Annotator](https://floor-plan-annotator.pages.dev/)
+
+To move an existing autosave, use the same browser and site where you worked: the [previous Worker editor](https://floor-plan-annotator.cangjie-trainer.workers.dev/) or the [original GitHub Pages editor](https://ernest-fine.github.io/floor-plan-annotator/). Choose **Files → Save project**, open the new editor, then choose **Files → Open project** and select the downloaded `.floor-map.json`. The file includes the map, annotations, and readings.
 
 ## Development
 
@@ -36,10 +38,14 @@ Images and readings stay on the device. Input limits: 25 MB / 24 megapixels. Sav
 
 [Architecture and data contracts](docs/ARCHITECTURE.md).
 
-GitHub Actions tests, builds, and publishes `dist/` on pushes to `main`. Vite's base path is `/floor-plan-annotator/`.
+## Deployment
+
+Cloudflare Pages serves `dist/` at [floor-plan-annotator.pages.dev](https://floor-plan-annotator.pages.dev/). GitHub Actions tests and builds pull requests and pushes to `main`.
+
+To publish a production release, check out the revision you intend to release and use a Wrangler login with Pages deployment access. Run `npm ci`, `npm test`, then `npm run deploy`. The deploy script rebuilds the app and uploads it to the Pages project's production branch (`main`). Releases use direct upload and are triggered manually.
 
 ## Performance profiling
 
 The map owns its zoom and frame-batched gesture updates. Closed panels are unmounted, and autosave writes the image once plus lightweight document snapshots on later edits. Downloaded project files keep their embedded image and portable version-two format (version-one files remain readable).
 
-[Measurements, reproduction steps, and investigation limits](docs/performance/README.md). Profiling fixtures/probes are local-only build entries and are excluded from the GitHub Pages production build.
+[Measurements, reproduction steps, and investigation limits](docs/performance/README.md). Profiling fixtures/probes are local-only build entries and are excluded from the production build.

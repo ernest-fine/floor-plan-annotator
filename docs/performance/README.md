@@ -6,7 +6,7 @@ Reported symptom: iPhone becomes hot while idle with a phone-resolution screensh
 
 Measurements use synthetic fixtures in a 390 × 700 CSS pixel iframe, a production-mode React build, and local-only probes. This isolates the application from personal projects and keeps profiling code out of the deployed build. Desktop Chromium and desktop Safari are useful controls; neither substitutes for a physical iPhone thermal/energy trace.
 
-Run `npm run build -- --mode profile`, then `npm run preview -- --outDir profile-dist --port 8795`. Open `/floor-plan-annotator/profiling/index.html`, press Run profile, and download the JSON report.
+Run `npm run build -- --mode profile`, then `npm run preview -- --outDir profile-dist --port 8795`. Open `/profiling/index.html`, press Run profile, and download the JSON report.
 
 The fixture database is isolated from the normal application database. The harness disables pointer capture only for its synthetic pointer events. Normal production pointer capture is unchanged.
 

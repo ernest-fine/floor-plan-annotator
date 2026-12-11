@@ -19,6 +19,6 @@ export default defineConfig(({ mode }) => ({
         }
       : undefined,
   resolve: { alias: { "@": resolve("src") } },
-  base: "/floor-plan-annotator/",
+  base: "./",
   test: { include: ["tests/**/*.test.{ts,tsx}"] },
 }));
