@@ -92,7 +92,7 @@ describe("idle work and closed panels", () => {
   it("performs no recurring storage writes during a settled minute of idle time", async () => {
     await render();
     const saved = mocks.save.mock.calls.length;
-    expect(saved).toBe(1);
+    expect(saved).toBe(0);
     await act(() => vi.advanceTimersByTimeAsync(60000));
     expect(mocks.save).toHaveBeenCalledTimes(saved);
   });

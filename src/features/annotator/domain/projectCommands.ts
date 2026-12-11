@@ -16,6 +16,7 @@ import {
   isSignalDraft,
   normalizeRssiMagnitude,
 } from "./signalReadings";
+import { MAX_READINGS_PER_POINT } from "./limits";
 export type ProjectCommand =
   | { type: "annotation.add"; annotation: Annotation }
   | { type: "annotation.move"; annotation: Annotation }
@@ -138,18 +139,23 @@ export function applyProjectCommand(
         command.gatewayId,
         registeredGateways(project.items),
       );
-      return updateReadings(project, command.pointId, (point) =>
-        point.readings.length >= 300
-          ? point.readings
-          : [
-              ...point.readings,
-              {
-                ...blankReading(),
-                gatewayId: gateway.id,
-                gateway: gateway.name.trim(),
-              },
-            ],
-      );
+      return updateReadings(project, command.pointId, ({ readings }) => {
+        if (readings.length >= MAX_READINGS_PER_POINT) return readings;
+        const reading = {
+          ...blankReading(),
+          gatewayId: gateway.id,
+          gateway: gateway.name.trim(),
+        };
+        const [first] = readings;
+        if (
+          readings.length === 1 &&
+          first.gatewayId === undefined &&
+          first.gateway === "" &&
+          first.rssi === "" &&
+          first.snr === ""
+        ) return [reading];
+        return [...readings, reading];
+      });
     }
     case "reading.remove":
       return updateReadings(project, command.pointId, (point) =>

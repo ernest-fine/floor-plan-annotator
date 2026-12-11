@@ -15,11 +15,13 @@ export interface MapCanvasProps {
   color: string;
   size: number;
   busy: boolean;
+  viewOnly?: boolean;
   onAdd(item: Annotation): void;
   onMove(item: Annotation): void;
-  onSelect(id: string | null, open: boolean): void;
+  onSelect(id: string | null, open: boolean, focusFrom?: SVGGElement): void;
   onInteract(): void;
   onUpload(file: File | undefined): void;
   onChooseImage(): void;
+  onChooseProject(): void;
   onZoom(zoom: number): void;
 }

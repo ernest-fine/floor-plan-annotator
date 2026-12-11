@@ -133,6 +133,27 @@ describe("image-separated autosave", () => {
     await saveProjectLocally({ ...first, title: "Recovered" });
     expect(await readSavedProject()).toEqual({ ...first, title: "Recovered" });
   });
+  it("protects a newer autosave from a stale tab and requires a fresh confirmation", async () => {
+    const first = await import("@/features/annotator/persistence/projectRepository");
+    const project = fixture();
+    await first.saveProjectLocally(project);
+    vi.resetModules();
+    const second = await import("@/features/annotator/persistence/projectRepository");
+    await second.readSavedProject();
+    await second.saveProjectLocally({ ...project, title: "Other tab" });
+    const stale = { ...project, title: "This tab" };
+    const conflict = await first.saveProjectLocally(stale).catch((error: unknown) => error);
+    expect(conflict).toBeInstanceOf(first.AutosaveConflict);
+    if (!(conflict instanceof first.AutosaveConflict)) throw new Error("Expected a conflict");
+    await second.saveProjectLocally({ ...project, title: "Newer other tab" });
+    await expect(first.saveProjectLocally(stale, conflict.revision)).rejects.toBeInstanceOf(
+      first.AutosaveConflict,
+    );
+    const latest = await first.saveProjectLocally(stale).catch((error: unknown) => error);
+    if (!(latest instanceof first.AutosaveConflict)) throw new Error("Expected a conflict");
+    await first.saveProjectLocally(stale, latest.revision);
+    expect(await second.readSavedProject()).toEqual(stale);
+  });
   it("preserves save call order and needs no background polling", async () => {
     const { readSavedProject, saveProjectLocally } =
       await import("@/features/annotator/persistence/projectRepository");

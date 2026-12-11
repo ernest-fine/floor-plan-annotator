@@ -6,7 +6,7 @@ import useMapViewport from "../../hooks/useMapViewport";
 import useAnnotationGestures from "../../hooks/useAnnotationGestures";
 export default function MapCanvas(props: MapCanvasProps) {
   // @profile:map-renders
-  const { project, selectedId, tool, onUpload, onChooseImage } = props;
+  const { project, selectedId, tool, onUpload, onChooseImage, viewOnly } = props;
   const overlay = useRef<SVGSVGElement>(null),
     [dropping, setDropping] = useState(false);
   const view = useMapViewport(project.image, props.onZoom);
@@ -39,27 +39,31 @@ export default function MapCanvas(props: MapCanvasProps) {
         onPointerCancel={gestures.handlers.pointerCancel}
         onDragOver={(event) => {
           event.preventDefault();
-          setDropping(true);
+          if (!viewOnly && !props.busy) setDropping(true);
         }}
         onDragLeave={() => setDropping(false)}
         onDrop={(event) => {
           event.preventDefault();
           setDropping(false);
-          onUpload(event.dataTransfer.files[0]);
+          if (!viewOnly && !props.busy) onUpload(event.dataTransfer.files[0]);
         }}
       >
         {!image ? (
           <div className="empty">
             <div className="empty-inner">
               <h2>Load floor plan</h2>
-              <p className="muted">JPEG / PNG · up to 25 MB, 24 MP</p>
-              <button
-                id="upload-empty"
-                className="primary"
-                onClick={onChooseImage}
-              >
-                Choose an image
-              </button>
+              <p className="muted">JPEG or PNG images up to 25 MB and 24 MP</p>
+              <div className="empty-actions">
+                <button
+                  id="upload-empty"
+                  className="primary"
+                  disabled={props.busy || viewOnly}
+                  onClick={onChooseImage}
+                >
+                  Choose an image
+                </button>
+                <button disabled={props.busy || viewOnly} onClick={props.onChooseProject}>Open project file…</button>
+              </div>
             </div>
           </div>
         ) : (

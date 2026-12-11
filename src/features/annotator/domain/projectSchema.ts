@@ -1,6 +1,6 @@
 import { isSignalDraft } from "./signalReadings";
 import type { Annotation, LoadedProject } from "./types";
-import { MAX_FILE, MAX_SIGNAL_LENGTH } from "./limits";
+import { MAX_FILE, MAX_READINGS_PER_POINT, MAX_SIGNAL_LENGTH } from "./limits";
 const ANNOTATION_TYPES = {
   point: true,
   text: true,
@@ -107,7 +107,7 @@ export function validateProject(value: unknown): LoadedProject {
           throw new Error("Gateway names must be unique.");
         if (name) gatewayNames.add(name);
       } else {
-        if (!Array.isArray(item.readings) || item.readings.length > 300)
+        if (!Array.isArray(item.readings) || item.readings.length > MAX_READINGS_PER_POINT)
           throw new Error("The project has invalid readings.");
         for (const reading of item.readings as unknown[]) {
           if (
